@@ -1,0 +1,48 @@
+e === 'message') {
+      const m = data.message;
+      if (m.from === activePeer || m.to === activePeer) {
+        renderMessage(m);
+        scrollDown();
+      }
+    } else if (data.type === 'typing') {
+      if (data.from === activePeer) showTyping();
+    }
+  }
+
+  function showTyping() {
+    $('typing').textContent = 'печатает...';
+    clearTimeout(typingTimers.get('peer'));
+    typingTimers.set('peer', setTimeout(() => $('typing').textContent = '', 1500));
+  }
+
+  function sendMessage() {
+    const text = $('input').value.trim();
+    if (!text || !activePeer || ws?.readyState !== 1) return;
+    ws.send(JSON.stringify({ type: 'message', to: activePeer, text }));
+    $('input').value = '';
+  }
+
+  let typingSentAt = 0;
+  $('input').addEventListener('input', () => {
+    if (!activePeer || ws?.readyState !== 1) return;
+    const now = Date.now();
+    if (now - typingSentAt > 1200) {
+      ws.send(JSON.stringify({ type: 'typing', to: activePeer }));
+      typingSentAt = now;
+    }
+  });
+
+  $('sendBtn').onclick = sendMessage;
+  $('input').addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+  function logout() {
+    localStorage.removeItem('mg_token');
+    location.reload();
+  }
+
+  if (token) {
+    bootApp().catch(() => { logout(); });
+  }
+</script>
+</body>
+</html>
